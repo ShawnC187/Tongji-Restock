@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>通记小炉子 - 补货助手</title>
+  <meta name="description" content="通记小炉子餐厅补货管理系统">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="通记补货">
+  <link rel="icon" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #dc2626;
+      --primary-light: #fef2f2;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --bg: #fafafa;
+      --card: #ffffff;
+      --border: #e5e7eb;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary-light);
+      padding: 4px;
+    }
+    .title { font-size: 1.25rem; font-weight: 700; }
+    .subtitle { font-size: 0.75rem; color: var(--text-muted); }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem 1rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: #f3f4f6;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(220,38,38,0.3);
+    }
+    .main {
+      flex: 1;
+      padding: 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+      overflow-y: auto;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title { font-weight: 600; font-size: 1rem; }
+    .card-desc { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .card-content { padding: 1rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem; }
+    .form-input, .form-select {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: var(--card);
+    }
+    .form-input:focus, .form-select:focus {
+      outline: none;
+      border-color: #374151;
+      box-shadow: 0 0 0 3px rgba(55,65,81,0.1);
+    }
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(220,38,38,0.3);
+    }
+    .btn-primary:hover { background: #b91c1c; }
+    .btn-primary:disabled { background: #fca5a5; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn-danger { background: #fee2e2; color: #dc2626; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-full { width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .flex-row { display: flex; gap: 0.5rem; }
+    .flex-1 { flex: 1; }
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      border: 1px solid var(--border);
+    }
+    .cart-item-name { font-weight: 600; color: var(--primary); }
+    .cart-item-qty { color: var(--text-muted); font-size: 0.875rem; }
+    .cart-item-delete {
+      background: none;
+      border: none;
+      color: #dc2626;
+      cursor: pointer;
+      padding: 0.25rem;
+      font-size: 1.25rem;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.3; }
+    .category-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin: 1rem 0 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .category-divider::before, .category-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      background: var(--card);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .order-item:hover { background: #f9fafb; }
+    .order-date { font-weight: 600; }
+    .order-preview { font-size: 0.875rem; color: var(--text-muted); }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 1rem;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title { font-weight: 600; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .modal-content { padding: 1rem; }
+    .modal-footer {
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      z-index: 300;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .toast.active { display: block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    .section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .section-desc { color: var(--text-muted); margin-bottom: 1.5rem; }
+    .management-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: #f9fafb;
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      border: 1px solid var(--border);
+    }
+    .management-item-name { font-weight: 500; }
+    .year-header { font-size: 1.25rem; font-weight: 700; margin: 1.5rem 0 0.5rem; display: flex; align-items: center; gap: 1rem; }
+    .year-header::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .month-header { font-size: 0.875rem; font-weight: 600; color: var(--text-muted); margin: 1rem 0 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    .month-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; opacity: 0.5; }
+    .input-small { width: 60px; padding: 0.5rem; text-align: center; }
+    .swipe-hint { font-size: 0.625rem; color: #d1d5db; }
+    .swipe-container { position: relative; overflow: hidden; border-radius: 8px; margin-bottom: 0.5rem; }
+    .swipe-delete-bg { position: absolute; right: 0; top: 0; bottom: 0; width: 80px; background: #ef4444; display: flex; align-items: center; justify-content: center; color: white; }
+    .swipe-content { position: relative; background: white; transition: transform 0.2s ease; }
+    .swipe-content.swiping { transition: none; }
+    @media (min-width: 768px) {
+      .layout { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+      .swipe-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-content">
+      <img src="logo.png" alt="Logo" class="logo">
+      <div>
+        <div class="title">通记小炉子</div>
+        <div class="subtitle">补货助手</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="replenishment"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> 补货</button>
+    <button class="tab" data-tab="orders"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 记录</button>
+    <button class="tab" data-tab="management"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> 管理</button>
+  </nav>
+
+  <main class="main">
+    <div id="page-replenishment" class="page active">
+      <h2 class="section-title">开始补货</h2>
+      <p class="section-desc">选择商品添加到今日的采购清单</p>
+      
+      <div class="layout">
+        <div>
+          <div class="card">
+            <div class="card-header" style="background: linear-gradient(to right, var(--primary), #ef4444); height: 4px; padding: 0;"></div>
+            <div class="card-header">
+              <div class="card-title">添加商品</div>
+              <div class="card-desc">按类别筛选并录入数量</div>
+            </div>
+            <div class="card-content">
+              <div class="form-group">
+                <label class="form-label">种类</label>
+                <select id="category-select" class="form-select">
+                  <option value="">选择种类</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">产品名称</label>
+                <select id="product-select" class="form-select" disabled>
+                  <option value="">请先选择种类</option>
+                </select>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">数量</label>
+                  <input type="number" id="quantity-input" class="form-input" placeholder="0" min="0" step="0.1">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">单位</label>
+                  <div class="flex-row">
+                    <select id="unit-select" class="form-select flex-1">
+                      <option value="">单位</option>
+                    </select>
+                    <button class="btn btn-outline" onclick="showAddUnitModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <button id="add-to-cart-btn" class="btn btn-primary btn-full" disabled onclick="addToCart()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 添加到清单
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
+              <div>
+                <div class="card-title" style="display: flex; align-items: center; gap: 0.5rem;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> 今日清单预览</div>
+                <div class="card-desc">店名：通记小炉子</div>
+              </div>
+              <div class="flex-row" style="width: 100%; gap: 0.5rem;">
+                <button class="btn btn-primary" style="flex: 1;" onclick="copyList(true)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> 复制分享</button>
+                <button class="btn btn-outline" style="flex: 1; color: var(--text-muted);" onclick="clearCart()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> 清空清单</button>
+              </div>
+            </div>
+            <div class="card-content" id="cart-preview">
+              <div class="empty-state">
+                <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.5;"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+                <p>清单是空的</p>
+                <p style="font-size: 0.875rem; margin-top: 0.25rem;">请从左侧添加需要补货的商品</p>
+              </div>
+            </div>
+            <div id="cart-footer" style="display: none; padding: 1rem; background: #f9fafb; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 0.875rem;">
+              <span id="cart-date"></span>
+              <span id="cart-count"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-orders" class="page">
+      <h2 class="section-title">订单记录</h2>
+      <p class="section-desc">按年份和月份查看、复用或删除过往的所有补货清单</p>
+      <div id="orders-list"></div>
+    </div>
+
+    <div id="page-management" class="page">
+      <h2 class="section-title">数据管理</h2>
+      <p class="section-desc">管理商品分类、产品和计量单位</p>
+      
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title">分类管理</div>
+          <button class="btn btn-primary" onclick="showAddCategoryModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 添加分类</button>
+        </div>
+        <div class="card-content" id="categories-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title">产品管理</div>
+          <button class="btn btn-primary" onclick="showAddProductModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 添加产品</button>
+        </div>
+        <div class="card-content" id="products-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title">单位管理</div>
+          <button class="btn btn-primary" onclick="showAddUnitModal()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 添加单位</button>
+        </div>
+        <div class="card-content" id="units-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">标题</div>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-content" id="modal-content"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Data Storage
+    const getStorage = (key, defaultValue) => {
+      try {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : defaultValue;
+      } catch {
+        return defaultValue;
+      }
+    };
+    const setStorage = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+    // Default data
+    const defaultCategories = [
+      { id: 1, name: "蔬菜" },
+      { id: 2, name: "肉类" },
+      { id: 3, name: "调料" },
+      { id: 4, name: "饮料" }
+    ];
+    const defaultProducts = [
+      { id: 1, name: "白菜", categoryId: 1 },
+      { id: 2, name: "土豆", categoryId: 1 },
+      { id: 3, name: "番茄", categoryId: 1 },
+      { id: 4, name: "猪肉", categoryId: 2 },
+      { id: 5, name: "牛肉", categoryId: 2 },
+      { id: 6, name: "鸡肉", categoryId: 2 },
+      { id: 7, name: "盐", categoryId: 3 },
+      { id: 8, name: "酱油", categoryId: 3 },
+      { id: 9, name: "可乐", categoryId: 4 },
+      { id: 10, name: "矿泉水", categoryId: 4 }
+    ];
+    const defaultUnits = [
+      { id: 1, name: "斤" },
+      { id: 2, name: "公斤" },
+      { id: 3, name: "瓶" },
+      { id: 4, name: "包" },
+      { id: 5, name: "箱" }
+    ];
+
+    // State
+    let categories = getStorage("tongji_categories", defaultCategories);
+    let products = getStorage("tongji_products", defaultProducts);
+    let units = getStorage("tongji_units", defaultUnits);
+    let cart = getStorage("tongji_cart", []);
+    let orders = getStorage("tongji_orders", []);
+
+    // Save functions
+    const saveCategories = () => setStorage("tongji_categories", categories);
+    const saveProducts = () => setStorage("tongji_products", products);
+    const saveUnits = () => setStorage("tongji_units", units);
+    const saveCart = () => setStorage("tongji_cart", cart);
+    const saveOrders = () => setStorage("tongji_orders", orders);
+
+    // Toast
+    const showToast = (message) => {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("active");
+      setTimeout(() => toast.classList.remove("active"), 2000);
+    };
+
+    // Modal
+    const showModal = (title, content, footer) => {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-content").innerHTML = content;
+      document.getElementById("modal-footer").innerHTML = footer;
+      document.getElementById("modal-overlay").classList.add("active");
+    };
+    const closeModal = () => document.getElementById("modal-overlay").classList.remove("active");
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("page-" + tab.dataset.tab).classList.add("active");
+        if (tab.dataset.tab === "orders") renderOrders();
+        if (tab.dataset.tab === "management") renderManagement();
+      });
+    });
+
+    // Render category select
+    const renderCategorySelect = () => {
+      const select = document.getElementById("category-select");
+      select.innerHTML = '<option value="">选择种类</option>' + 
+        categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    };
+
+    // Render product select
+    const renderProductSelect = (categoryId) => {
+      const select = document.getElementById("product-select");
+      if (!categoryId) {
+        select.innerHTML = '<option value="">请先选择种类</option>';
+        select.disabled = true;
+        return;
+      }
+      const filtered = products.filter(p => p.categoryId === parseInt(categoryId));
+      select.innerHTML = '<option value="">选择产品</option>' + 
+        filtered.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      select.disabled = false;
+    };
+
+    // Render unit select
+    const renderUnitSelect = () => {
+      const select = document.getElementById("unit-select");
+      select.innerHTML = '<option value="">单位</option>' + 
+        units.map(u => `<option value="${u.name}">${u.name}</option>`).join("");
+    };
+
+    // Check form validity
+    const checkFormValidity = () => {
+      const category = document.getElementById("category-select").value;
+      const product = document.getElementById("product-select").value;
+      const quantity = document.getElementById("quantity-input").value;
+      const unit = document.getElementById("unit-select").value;
+      document.getElementById("add-to-cart-btn").disabled = !(category && product && quantity && unit);
+    };
+
+    // Event listeners for form
+    document.getElementById("category-select").addEventListener("change", (e) => {
+      renderProductSelect(e.target.value);
+      checkFormValidity();
+    });
+    document.getElementById("product-select").addEventListener("change", checkFormValidity);
+    document.getElementById("quantity-input").addEventListener("input", checkFormValidity);
+    document.getElementById("unit-select").addEventListener("change", checkFormValidity);
+
+    // Add to cart
+    const addToCart = () => {
+      const categoryId = parseInt(document.getElementById("category-select").value);
+      const productId = parseInt(document.getElementById("product-select").value);
+      const quantity = parseFloat(document.getElementById("quantity-input").value);
+      const unit = document.getElementById("unit-select").value;
+
+      const category = categories.find(c => c.id === categoryId);
+      const product = products.find(p => p.id === productId);
+
+      cart.push({
+        id: Date.now().toString(),
+        categoryId,
+        categoryName: category.name,
+        productId,
+        productName: product.name,
+        quantity,
+        unit
+      });
+      saveCart();
+      renderCart();
+      showToast(`已添加 ${product.name} ${quantity}${unit}`);
+
+      document.getElementById("product-select").value = "";
+      document.getElementById("quantity-input").value = "";
+      checkFormValidity();
+    };
+
+    // Render cart
+    const renderCart = () => {
+      const container = document.getElementById("cart-preview");
+      const footer = document.getElementById("cart-footer");
+      
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.5;"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+            <p>清单是空的</p>
+            <p style="font-size: 0.875rem; margin-top: 0.25rem;">请从左侧添加需要补货的商品</p>
+          </div>`;
+        footer.style.display = "none";
+        return;
+      }
+
+      const grouped = {};
+      cart.forEach(item => {
+        if (!grouped[item.categoryName]) grouped[item.categoryName] = [];
+        grouped[item.categoryName].push(item);
+      });
+
+      let html = "";
+      Object.entries(grouped).forEach(([catName, items]) => {
+        html += `<div class="category-divider">${catName}</div>`;
+        items.forEach(item => {
+          html += `
+            <div class="swipe-container" data-id="${item.id}">
+              <div class="swipe-delete-bg" onclick="removeFromCart('${item.id}')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </div>
+              <div class="swipe-content cart-item" style="border: none; margin: 0; border-radius: 0;">
+                <div>
+                  <span class="cart-item-name">${item.productName}</span>
+                  <span class="cart-item-qty">x ${item.quantity}${item.unit}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span class="swipe-hint">← 滑动删除</span>
+                  <button class="cart-item-delete" onclick="removeFromCart('${item.id}')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+                </div>
+              </div>
+            </div>`;
+        });
+      });
+
+      container.innerHTML = html;
+      initSwipeToDelete();
+      footer.style.display = "flex";
+      document.getElementById("cart-date").textContent = "日期: " + new Date().toLocaleDateString("zh-CN");
+      document.getElementById("cart-count").textContent = `共计 ${cart.length} 项商品`;
+    };
+
+    // Initialize swipe to delete
+    const initSwipeToDelete = () => {
+      document.querySelectorAll('.swipe-container').forEach(container => {
+        const content = container.querySelector('.swipe-content');
+        const id = container.dataset.id;
+        let startX = 0, startY = 0, translateX = 0, isHorizontal = null;
+        
+        content.addEventListener('touchstart', (e) => {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          isHorizontal = null;
+          content.classList.add('swiping');
+        }, { passive: true });
+        
+        content.addEventListener('touchmove', (e) => {
+          const currentX = e.touches[0].clientX;
+          const currentY = e.touches[0].clientY;
+          const diffX = currentX - startX;
+          const diffY = currentY - startY;
+          
+          if (isHorizontal === null && (Math.abs(diffX) > 10 || Math.abs(diffY) > 10)) {
+            isHorizontal = Math.abs(diffX) > Math.abs(diffY);
+          }
+          
+          if (isHorizontal) {
+            e.preventDefault();
+            translateX = Math.max(-80, Math.min(0, diffX));
+            content.style.transform = `translateX(${translateX}px)`;
+          }
+        }, { passive: false });
+        
+        content.addEventListener('touchend', () => {
+          content.classList.remove('swiping');
+          if (translateX < -50) {
+            content.style.transform = 'translateX(-80px)';
+            setTimeout(() => removeFromCart(id), 150);
+          } else {
+            content.style.transform = 'translateX(0)';
+          }
+          translateX = 0;
+          isHorizontal = null;
+        });
+      });
+    };
+
+    // Remove from cart
+    const removeFromCart = (id) => {
+      cart = cart.filter(item => item.id !== id);
+      saveCart();
+      renderCart();
+      showToast("已删除");
+    };
+
+    // Clear cart
+    const clearCart = () => {
+      if (confirm("确定要清空当前清单吗？")) {
+        cart = [];
+        saveCart();
+        renderCart();
+        showToast("已清空清单");
+      }
+    };
+
+    // Universal clipboard copy function - works on all browsers including Huawei
+    const universalCopy = async (text) => {
+      // Method 1: Modern Clipboard API (works on most modern browsers)
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {
+        console.log("Clipboard API failed, trying fallback methods");
+      }
+      
+      // Method 2: execCommand with visible textarea (better for Huawei/Android browsers)
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      // Make it visible but small - some browsers block hidden element copying
+      textArea.style.cssText = "position:fixed;top:50%;left:50%;width:1px;height:1px;padding:0;border:none;outline:none;box-shadow:none;background:transparent;opacity:0.01;z-index:99999;";
+      textArea.setAttribute("readonly", "");
+      textArea.setAttribute("contenteditable", "true");
+      document.body.appendChild(textArea);
+      
+      // Focus and select
+      textArea.focus();
+      textArea.select();
+      
+      // iOS/Safari specific handling
+      if (navigator.userAgent.match(/ipad|iphone/i)) {
+        const range = document.createRange();
+        range.selectNodeContents(textArea);
+        const selection = window.getSelection();
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
+        textArea.setSelectionRange(0, 999999);
+      } else {
+        textArea.setSelectionRange(0, text.length);
+      }
+      
+      let success = false;
+      try {
+        success = document.execCommand("copy");
+      } catch (e) {
+        console.log("execCommand failed");
+      }
+      
+      document.body.removeChild(textArea);
+      
+      if (success) return true;
+      
+      // Method 3: Try with input element (some browsers prefer this)
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = text;
+      input.style.cssText = "position:fixed;top:50%;left:50%;width:1px;height:1px;opacity:0.01;z-index:99999;";
+      document.body.appendChild(input);
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, text.length);
+      
+      try {
+        success = document.execCommand("copy");
+      } catch (e) {
+        console.log("input copy failed");
+      }
+      
+      document.body.removeChild(input);
+      return success;
+    };
+
+    // Copy list
+    const copyList = async (share = false) => {
+      if (cart.length === 0) {
+        showToast("清单是空的");
+        return;
+      }
+
+      const dateStr = new Date().toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+      let text = `通记小炉子\n日期: ${dateStr}\n\n`;
+
+      const grouped = {};
+      cart.forEach(item => {
+        if (!grouped[item.categoryName]) grouped[item.categoryName] = [];
+        grouped[item.categoryName].push(item);
+      });
+
+      Object.entries(grouped).forEach(([catName, items]) => {
+        text += `【${catName}】\n`;
+        items.forEach(item => {
+          text += `${item.productName} x ${item.quantity}${item.unit}\n`;
+        });
+        text += "\n";
+      });
+
+      text += `共计: ${cart.length} 项`;
+
+      // Save to orders
+      orders.unshift({
+        id: Date.now(),
+        createdAt: new Date().toISOString(),
+        items: [...cart],
+        totalItems: cart.length
+      });
+      saveOrders();
+
+      // STEP 1: Copy to clipboard first (always works, most important)
+      const copied = await universalCopy(text);
+      
+      // STEP 2: Try native share if available (works on most mobile browsers)
+      let nativeShareSuccess = false;
+      if (share && navigator.share) {
+        try {
+          await navigator.share({
+            title: "通记小炉子补货清单",
+            text: text
+          });
+          nativeShareSuccess = true;
+          showToast(copied ? "分享成功，内容也已复制" : "分享成功");
+        } catch (e) {
+          if (e.name === "AbortError") {
+            // User cancelled, but content is already copied
+            if (copied) {
+              showToast("已复制到剪贴板，可直接打开微信粘贴");
+            }
+            nativeShareSuccess = true;
+          } else {
+            console.log("Native share failed, using clipboard fallback");
+          }
+        }
+      }
+
+      // Show copy toast if native share wasn't available or failed
+      if (!nativeShareSuccess) {
+        if (copied) {
+          showToast("已复制到剪贴板，请打开微信长按粘贴发送");
+        } else {
+          showToast("请长按选择文字手动复制");
+        }
+      }
+    };
+
+    // Render orders
+    const renderOrders = () => {
+      const container = document.getElementById("orders-list");
+      
+      if (orders.length === 0) {
+        container.innerHTML = `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.5;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <p>暂无订单记录</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      // Group by year and month
+      const grouped = {};
+      orders.forEach(order => {
+        const date = new Date(order.createdAt);
+        const year = date.getFullYear() + "年";
+        const month = String(date.getMonth() + 1).padStart(2, "0") + "月";
+        if (!grouped[year]) grouped[year] = {};
+        if (!grouped[year][month]) grouped[year][month] = [];
+        grouped[year][month].push(order);
+      });
+
+      let html = "";
+      Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).forEach(([year, months]) => {
+        html += `<div class="year-header">${year}</div>`;
+        Object.entries(months).sort((a, b) => b[0].localeCompare(a[0])).forEach(([month, items]) => {
+          html += `<div class="month-header"><span class="month-dot"></span>${month}</div>`;
+          items.forEach(order => {
+            const date = new Date(order.createdAt);
+            const preview = order.items.slice(0, 3).map(i => i.productName).join("、") + (order.items.length > 3 ? "..." : "");
+            html += `
+              <div class="order-item" onclick="showOrderDetail(${order.id})">
+                <div>
+                  <div class="order-date">${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}</div>
+                  <div class="order-preview">${preview} (共 ${order.totalItems} 项)</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <span class="swipe-hint">← 滑动删除</span>
+                  <span style="color: var(--text-muted);">›</span>
+                </div>
+              </div>`;
+          });
+        });
+      });
+
+      container.innerHTML = html;
+    };
+
+    // Show order detail
+    const showOrderDetail = (orderId) => {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const date = new Date(order.createdAt);
+      const dateStr = date.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+      const grouped = {};
+      order.items.forEach(item => {
+        if (!grouped[item.categoryName]) grouped[item.categoryName] = [];
+        grouped[item.categoryName].push(item);
+      });
+
+      let content = "";
+      Object.entries(grouped).forEach(([catName, items]) => {
+        content += `<div class="category-divider">${catName}</div>`;
+        items.forEach(item => {
+          content += `<div class="management-item"><span>${item.productName}</span><span style="color: var(--text-muted);">${item.quantity} ${item.unit}</span></div>`;
+        });
+      });
+      content += `<div style="margin-top: 1rem; font-size: 0.875rem; color: var(--text-muted);">日期: ${dateStr} | 共计 ${order.totalItems} 项</div>`;
+
+      const footer = `
+        <button class="btn btn-outline" onclick="reuseOrder(${orderId})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>复用到今日</button>
+        <button class="btn btn-primary" onclick="copyOrder(${orderId})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>复制</button>
+        <button class="btn btn-danger" onclick="deleteOrder(${orderId})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>删除</button>`;
+
+      showModal("订单详情", content, footer);
+    };
+
+    // Copy order
+    const copyOrder = async (orderId) => {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const date = new Date(order.createdAt);
+      const dateStr = date.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+      let text = `通记小炉子\n日期: ${dateStr}\n\n`;
+
+      const grouped = {};
+      order.items.forEach(item => {
+        if (!grouped[item.categoryName]) grouped[item.categoryName] = [];
+        grouped[item.categoryName].push(item);
+      });
+
+      Object.entries(grouped).forEach(([catName, items]) => {
+        text += `--- ${catName} ---\n`;
+        items.forEach(item => {
+          text += `${item.productName} x ${item.quantity}${item.unit}\n`;
+        });
+        text += "--------------------\n\n";
+      });
+
+      text += `共计: ${order.totalItems} 项`;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("已复制到剪贴板");
+      } catch (err) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+        showToast("已复制");
+      }
+    };
+
+    // Reuse order
+    const reuseOrder = (orderId) => {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const newItems = order.items.map(item => ({
+        ...item,
+        id: Date.now().toString() + Math.random().toString(36).substring(7)
+      }));
+
+      cart = [...cart, ...newItems];
+      saveCart();
+      renderCart();
+      closeModal();
+      document.querySelector('[data-tab="replenishment"]').click();
+      showToast(`已将 ${order.totalItems} 项商品添加到清单`);
+    };
+
+    // Delete order
+    const deleteOrder = (orderId) => {
+      orders = orders.filter(o => o.id !== orderId);
+      saveOrders();
+      closeModal();
+      renderOrders();
+      showToast("订单已删除");
+    };
+
+    // Render management
+    const renderManagement = () => {
+      // Categories
+      document.getElementById("categories-list").innerHTML = categories.length === 0 
+        ? '<div class="empty-state"><p>暂无分类</p></div>'
+        : categories.map(c => `
+          <div class="management-item">
+            <span class="management-item-name">${c.name}</span>
+            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteCategory(${c.id})">删除</button>
+          </div>`).join("");
+
+      // Products
+      const productsByCategory = {};
+      products.forEach(p => {
+        const cat = categories.find(c => c.id === p.categoryId);
+        const catName = cat ? cat.name : "未分类";
+        if (!productsByCategory[catName]) productsByCategory[catName] = [];
+        productsByCategory[catName].push(p);
+      });
+
+      let productsHtml = "";
+      if (products.length === 0) {
+        productsHtml = '<div class="empty-state"><p>暂无产品</p></div>';
+      } else {
+        Object.entries(productsByCategory).forEach(([catName, prods]) => {
+          productsHtml += `<div class="category-divider">${catName}</div>`;
+          prods.forEach(p => {
+            productsHtml += `
+              <div class="management-item">
+                <span class="management-item-name">${p.name}</span>
+                <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteProduct(${p.id})">删除</button>
+              </div>`;
+          });
+        });
+      }
+      document.getElementById("products-list").innerHTML = productsHtml;
+
+      // Units
+      document.getElementById("units-list").innerHTML = units.length === 0 
+        ? '<div class="empty-state"><p>暂无单位</p></div>'
+        : units.map(u => `
+          <div class="management-item">
+            <span class="management-item-name">${u.name}</span>
+            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="deleteUnit(${u.id})">删除</button>
+          </div>`).join("");
+    };
+
+    // Add category modal
+    const showAddCategoryModal = () => {
+      showModal(
+        "添加分类",
+        '<div class="form-group"><label class="form-label">分类名称</label><input type="text" id="new-category-name" class="form-input" placeholder="例如: 蔬菜"></div>',
+        '<button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="addCategory()">确认添加</button>'
+      );
+    };
+
+    const addCategory = () => {
+      const name = document.getElementById("new-category-name").value.trim();
+      if (!name) return showToast("请输入分类名称");
+      categories.push({ id: Date.now(), name });
+      saveCategories();
+      renderCategorySelect();
+      renderManagement();
+      closeModal();
+      showToast("分类已添加");
+    };
+
+    const deleteCategory = (id) => {
+      categories = categories.filter(c => c.id !== id);
+      saveCategories();
+      renderCategorySelect();
+      renderManagement();
+      showToast("分类已删除");
+    };
+
+    // Add product modal
+    const showAddProductModal = () => {
+      const options = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      showModal(
+        "添加产品",
+        `<div class="form-group"><label class="form-label">所属分类</label><select id="new-product-category" class="form-select"><option value="">选择分类</option>${options}</select></div>
+         <div class="form-group"><label class="form-label">产品名称</label><input type="text" id="new-product-name" class="form-input" placeholder="例如: 白菜"></div>`,
+        '<button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="addProduct()">确认添加</button>'
+      );
+    };
+
+    const addProduct = () => {
+      const categoryId = parseInt(document.getElementById("new-product-category").value);
+      const name = document.getElementById("new-product-name").value.trim();
+      if (!categoryId || !name) return showToast("请填写完整信息");
+      products.push({ id: Date.now(), name, categoryId });
+      saveProducts();
+      renderManagement();
+      closeModal();
+      showToast("产品已添加");
+    };
+
+    const deleteProduct = (id) => {
+      products = products.filter(p => p.id !== id);
+      saveProducts();
+      renderManagement();
+      showToast("产品已删除");
+    };
+
+    // Add unit modal
+    const showAddUnitModal = () => {
+      showModal(
+        "添加单位",
+        '<div class="form-group"><label class="form-label">单位名称</label><input type="text" id="new-unit-name" class="form-input" placeholder="例如: 斤、包、瓶"></div>',
+        '<button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="addUnit()">确认添加</button>'
+      );
+    };
+
+    const addUnit = () => {
+      const name = document.getElementById("new-unit-name").value.trim();
+      if (!name) return showToast("请输入单位名称");
+      units.push({ id: Date.now(), name });
+      saveUnits();
+      renderUnitSelect();
+      renderManagement();
+      closeModal();
+      showToast("单位已添加");
+    };
+
+    const deleteUnit = (id) => {
+      units = units.filter(u => u.id !== id);
+      saveUnits();
+      renderUnitSelect();
+      renderManagement();
+      showToast("单位已删除");
+    };
+
+    // Initialize
+    renderCategorySelect();
+    renderUnitSelect();
+    renderCart();
+  </script>
+</body>
+</html>
